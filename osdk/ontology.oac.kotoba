@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-5813
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.isic5813periodicalpublishing.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-5813")
+  (:iri-base "https://itonami.cloud/ns/isic-5813-periodical-publishing#")
+
+  (class :isic-5813-periodical-publishing/PublicationMasthead
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-5813-periodical-publishing/DomainGovernedArtifact])
+    (:primary-key :isic-5813-periodical-publishing/entityId)
+    (:required [:isic-5813-periodical-publishing/entityId :isic-5813-periodical-publishing/mastheadName :isic-5813-periodical-publishing/issnCode :isic-5813-periodical-publishing/isicClassification :isic-5813-periodical-publishing/registrationDate :isic-5813-periodical-publishing/verificationStatus :isic-5813-periodical-publishing/circulationCount])
+    (:invariant "PublicationMasthead.verificationStatus must be true for any proposal targeting the masthead to proceed past the governor.")
+    (:meaning "Hard governor check ensuring the target publication masthead exists and is registered before any proposal may commit or escalate."))
+
+  (class :isic-5813-periodical-publishing/ProductionRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-5813-periodical-publishing/DomainGovernedArtifact])
+    (:primary-key :isic-5813-periodical-publishing/entityId)
+    (:required [:isic-5813-periodical-publishing/entityId :isic-5813-periodical-publishing/operationType :isic-5813-periodical-publishing/editionNumber :isic-5813-periodical-publishing/printRunQuantity :isic-5813-periodical-publishing/productionDate :isic-5813-periodical-publishing/approvalGated :isic-5813-periodical-publishing/notes])
+    (:invariant "Any operation submitted to the governor must carry effect=propose; all other effect values are permanently rejected.")
+    (:meaning "Hard governor check restricting all incoming operations to the propose effect."))
+
+  (class :isic-5813-periodical-publishing/DistributionSchedule
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-5813-periodical-publishing/DomainGovernedArtifact])
+    (:primary-key :isic-5813-periodical-publishing/entityId)
+    (:required [:isic-5813-periodical-publishing/entityId :isic-5813-periodical-publishing/distributionPointName :isic-5813-periodical-publishing/scheduledDeliveryDate :isic-5813-periodical-publishing/quantityAllocated :isic-5813-periodical-publishing/routeCode :isic-5813-periodical-publishing/deliveryConfirmed])
+    (:invariant "No governor decision may finalize an operation in the excluded scope categories regardless of confidence score or operation type.")
+    (:meaning "Hard governor check permanently blocking finalization of editorial-content decisions, legal-risk clearance decisions, and source-verificatio"))
+
+  (class :isic-5813-periodical-publishing/ContentConcernFlag
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-5813-periodical-publishing/DomainGovernedArtifact])
+    (:primary-key :isic-5813-periodical-publishing/entityId)
+    (:required [:isic-5813-periodical-publishing/entityId :isic-5813-periodical-publishing/concernCategory :isic-5813-periodical-publishing/severityLevel :isic-5813-periodical-publishing/flaggedDate :isic-5813-periodical-publishing/resolved :isic-5813-periodical-publishing/flaggingActorId])
+    (:invariant "An operation may only be proposed if its operationType is listed in RolloutPhase.allowedOperations for the active phase.")
+    (:meaning "Staged rollout gate ensuring operations are only permitted within the currently active rollout phase."))
+
+  (class :isic-5813-periodical-publishing/GovernorDecision
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-5813-periodical-publishing/DomainGovernedArtifact])
+    (:primary-key :isic-5813-periodical-publishing/entityId)
+    (:required [:isic-5813-periodical-publishing/entityId :isic-5813-periodical-publishing/decisionOutcome :isic-5813-periodical-publishing/confidenceScore :isic-5813-periodical-publishing/governorPhase :isic-5813-periodical-publishing/decisionTimestamp :isic-5813-periodical-publishing/auditLedgerEntry])
+    (:invariant "Once a GovernorDecision is recorded, its auditLedgerEntry reference must resolve to an immutable, append-only ledger record.")
+    (:meaning "Ensures all governor decisions are recorded in an append-only audit ledger."))
+
+  (class :isic-5813-periodical-publishing/RolloutPhase
+    (:extends [:kotoba/Resource])
+    (:implements [:isic-5813-periodical-publishing/DomainGovernedArtifact])
+    (:primary-key :isic-5813-periodical-publishing/entityId)
+    (:required [:isic-5813-periodical-publishing/entityId :isic-5813-periodical-publishing/phaseNumber :isic-5813-periodical-publishing/phaseLabel :isic-5813-periodical-publishing/allowedOperations :isic-5813-periodical-publishing/isActive :isic-5813-periodical-publishing/activationDate])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A definition of a staged rollout phase governing which operations are permitted."))
+
+  (relation :isic-5813-periodical-publishing/mastheadProductionRecords
+    (:from :isic-5813-periodical-publishing/PublicationMasthead)
+    (:to :isic-5813-periodical-publishing/ProductionRecord)
+    (:foreign-key :isic-5813-periodical-publishing/entityId))
+
+  (relation :isic-5813-periodical-publishing/mastheadDistributionSchedules
+    (:from :isic-5813-periodical-publishing/PublicationMasthead)
+    (:to :isic-5813-periodical-publishing/DistributionSchedule)
+    (:foreign-key :isic-5813-periodical-publishing/entityId))
+
+  (relation :isic-5813-periodical-publishing/productionRecordConcernFlags
+    (:from :isic-5813-periodical-publishing/ProductionRecord)
+    (:to :isic-5813-periodical-publishing/ContentConcernFlag)
+    (:foreign-key :isic-5813-periodical-publishing/entityId))
+
+  (relation :isic-5813-periodical-publishing/governorDecisionForRecord
+    (:from :isic-5813-periodical-publishing/GovernorDecision)
+    (:to :isic-5813-periodical-publishing/ProductionRecord)
+    (:foreign-key :isic-5813-periodical-publishing/entityId))
+
+  (relation :isic-5813-periodical-publishing/rolloutPhaseGovernsDecisions
+    (:from :isic-5813-periodical-publishing/RolloutPhase)
+    (:to :isic-5813-periodical-publishing/GovernorDecision)
+    (:foreign-key :isic-5813-periodical-publishing/entityId))
+
+  (action :isic-5813-periodical-publishing/log-production-record
+    (:target :isic-5813-periodical-publishing/ProductionRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new production record entry for a publication masthead, gated by governor approval."))
+
+  (action :isic-5813-periodical-publishing/schedule-distribution-operation
+    (:target :isic-5813-periodical-publishing/DistributionSchedule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Propose a new distribution schedule for a publication issue to a designated distribution point."))
+
+  (action :isic-5813-periodical-publishing/flag-content-concern
+    (:target :isic-5813-periodical-publishing/ContentConcernFlag)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Raise a content concern flag against a production record for editorial review."))
+
+  (action :isic-5813-periodical-publishing/record-governor-decision
+    (:target :isic-5813-periodical-publishing/GovernorDecision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Commit a governor decision (commit, hold, or escalate) against a production record proposal."))
+
+  (action :isic-5813-periodical-publishing/activate-rollout-phase
+    (:target :isic-5813-periodical-publishing/RolloutPhase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transition the system to a new rollout phase, updating which operations are permitted."))
+
+)
